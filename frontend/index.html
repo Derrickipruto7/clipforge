@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClipForge — Shorts &amp; clip editor</title>
+<link rel="stylesheet" href="styles.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23ff4d4d'/%3E%3Cpath d='M12 9l12 7-12 7z' fill='white'/%3E%3C/svg%3E">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="logo">▶</span> ClipForge</div>
+  <ol class="steps" id="steps">
+    <li data-step="import" class="active"><span>1</span> Import</li>
+    <li data-step="edit"><span>2</span> Edit</li>
+    <li data-step="export"><span>3</span> Export</li>
+  </ol>
+  <div class="top-actions">
+    <button class="btn ghost small" id="btn-undo" title="Undo (Ctrl+Z)" disabled>↶</button>
+    <button class="btn ghost small" id="btn-redo" title="Redo (Ctrl+Shift+Z)" disabled>↷</button>
+    <button class="btn ghost small" id="btn-new" hidden>New project</button>
+  </div>
+</header>
+
+<!-- ============================== IMPORT ============================== -->
+<main id="view-import" class="view">
+  <div class="import-card">
+    <h1>Turn any video into a Short in minutes</h1>
+    <p class="sub">Paste a link or drop a file. Trim, reframe to vertical, add text, export.</p>
+
+    <div class="tabs" id="import-tabs">
+      <button class="tab active" data-tab="link">Paste a link</button>
+      <button class="tab" data-tab="file">Upload a file</button>
+    </div>
+
+    <div id="tab-link" class="tabpane">
+      <div class="row">
+        <input id="url" type="url" placeholder="https://www.youtube.com/watch?v=…" autocomplete="off" spellcheck="false">
+        <select id="quality" title="Download quality">
+          <option value="1080">1080p</option>
+          <option value="720">720p</option>
+          <option value="best">Best</option>
+        </select>
+      </div>
+      <div id="info-card" class="info-card" hidden>
+        <img id="info-thumb" alt="">
+        <div>
+          <div id="info-title" class="info-title"></div>
+          <div id="info-meta" class="muted"></div>
+          <span id="info-license" class="badge" hidden></span>
+        </div>
+      </div>
+      <label class="check">
+        <input type="checkbox" id="rights">
+        <span>I own this video, or I have permission to reuse it (for example it's licensed Creative Commons). I'll follow the platform's terms and credit the creator.</span>
+      </label>
+      <button class="btn primary big" id="btn-import" disabled>Download &amp; start editing</button>
+      <div class="progress" id="import-progress" hidden><div class="bar"></div><span class="progress-text"></span></div>
+    </div>
+
+    <div id="tab-file" class="tabpane" hidden>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="video/*,.mkv,.mov,.mp4,.webm" hidden>
+        <div class="drop-icon">⬆</div>
+        <strong>Drop a video here</strong>
+        <span class="muted">or click to browse · MP4, MOV, MKV, WEBM</span>
+      </label>
+      <div class="progress" id="upload-progress" hidden><div class="bar"></div><span class="progress-text"></span></div>
+    </div>
+
+    <div id="recent" class="recent" hidden>
+      <h3>Continue a recent video</h3>
+      <div id="recent-list" class="recent-list"></div>
+    </div>
+    <p class="fine" id="health-note"></p>
+  </div>
+</main>
+
+<!-- ============================== EDIT ============================== -->
+<main id="view-edit" class="view editor" hidden>
+  <aside class="panel left">
+    <nav class="toolnav" id="toolnav">
+      <button class="active" data-tool="format"><b>▭</b>Format</button>
+      <button data-tool="text"><b>T</b>Text</button>
+      <button data-tool="look"><b>✦</b>Look</button>
+      <button data-tool="audio"><b>♪</b>Speed &amp; sound</button>
+    </nav>
+
+    <section class="tool" id="tool-format">
+      <h3>Aspect ratio</h3>
+      <div class="chips" id="aspect-chips">
+        <button data-v="9:16" class="chip active"><i class="ar a916"></i>9:16<small>Shorts · Reels · TikTok</small></button>
+        <button data-v="1:1" class="chip"><i class="ar a11"></i>1:1<small>Feed</small></button>
+        <button data-v="4:5" class="chip"><i class="ar a45"></i>4:5<small>Portrait feed</small></button>
+        <button data-v="16:9" class="chip"><i class="ar a169"></i>16:9<small>Landscape</small></button>
+      </div>
+      <h3>How the video fits</h3>
+      <div class="seg" id="fit-seg">
+        <button data-v="blur" class="active">Blur background</button>
+        <button data-v="fill">Fill &amp; crop</button>
+        <button data-v="fit">Fit (bars)</button>
+      </div>
+      <div id="pan-wrap">
+        <label class="lbl">Move crop left ↔ right <span id="pan-val">center</span></label>
+        <input type="range" id="pan" min="0" max="100" value="50">
+      </div>
+    </section>
+
+    <section class="tool" id="tool-text" hidden>
+      <button class="btn primary full" id="add-text">＋ Add text</button>
+      <div class="style-row" id="style-row">
+        <button data-style="bold">Bold</button>
+        <button data-style="highlight">Highlight</button>
+        <button data-style="box">Boxed</button>
+        <button data-style="minimal">Minimal</button>
+      </div>
+      <ul id="text-list" class="text-list"></ul>
+      <div id="text-editor" hidden>
+        <label class="lbl">Text</label>
+        <textarea id="t-text" rows="3" maxlength="500"></textarea>
+        <div class="grid2">
+          <div><label class="lbl">Size <span id="t-size-val"></span></label><input type="range" id="t-size" min="20" max="200"></div>
+          <div><label class="lbl">Color</label><input type="color" id="t-color"></div>
+        </div>
+        <label class="check small"><input type="checkbox" id="t-bgon"><span>Background box</span><input type="color" id="t-bg" value="#000000"></label>
+        <div class="grid2">
+          <div><label class="lbl">Starts at (s)</label><input type="number" id="t-start" min="0" step="0.1"></div>
+          <div><label class="lbl">Ends at (s)</label><input type="number" id="t-end" min="0" step="0.1"></div>
+        </div>
+        <button class="btn danger small full" id="t-delete">Delete text</button>
+        <p class="fine">Tip: drag the text in the preview to position it.</p>
+      </div>
+    </section>
+
+    <section class="tool" id="tool-look" hidden>
+      <h3>Color look</h3>
+      <div class="looks" id="looks">
+        <button data-v="none" class="active"><span class="sw sw-none"></span>Original</button>
+        <button data-v="vivid"><span class="sw sw-vivid"></span>Vivid</button>
+        <button data-v="cinematic"><span class="sw sw-cin"></span>Cinematic</button>
+        <button data-v="warm"><span class="sw sw-warm"></span>Warm</button>
+        <button data-v="bw"><span class="sw sw-bw"></span>B&amp;W</button>
+      </div>
+      <h3>Fade in / out</h3>
+      <input type="range" id="fade" min="0" max="20" value="0">
+      <div class="muted" id="fade-val">Off</div>
+    </section>
+
+    <section class="tool" id="tool-audio" hidden>
+      <h3>Speed</h3>
+      <div class="seg" id="speed-seg">
+        <button data-v="0.5">0.5×</button><button data-v="1" class="active">1×</button>
+        <button data-v="1.25">1.25×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button>
+      </div>
+      <h3>Volume</h3>
+      <input type="range" id="volume" min="0" max="200" value="100">
+      <div class="muted" id="volume-val">100%</div>
+    </section>
+  </aside>
+
+  <section class="stage-col">
+    <div class="stage" id="stage">
+      <div class="frame" id="frame">
+        <video id="bgvid" muted playsinline tabindex="-1"></video>
+        <video id="vid" playsinline preload="auto"></video>
+        <div id="overlay" class="overlay"></div>
+      </div>
+    </div>
+    <div class="transport">
+      <button class="btn ghost" id="btn-play" title="Play / pause (Space)">▶</button>
+      <span class="time" id="time">0:00.0 / 0:00.0</span>
+      <span class="spacer"></span>
+      <button class="btn ghost small" id="btn-in" title="Set start at playhead (I)">⇤ Set start</button>
+      <button class="btn ghost small" id="btn-out" title="Set end at playhead (O)">Set end ⇥</button>
+      <button class="btn ghost small" id="btn-loop" title="Loop the selection">⟲ Loop</button>
+    </div>
+
+    <div class="timeline" id="timeline">
+      <div class="ruler" id="ruler"></div>
+      <div class="track" id="track">
+        <div class="thumbs" id="thumbs"></div>
+        <div class="dim left" id="dim-l"></div>
+        <div class="dim right" id="dim-r"></div>
+        <div class="sel" id="sel"></div>
+        <div class="handle h-start" id="h-start" title="Drag to set start"></div>
+        <div class="handle h-end" id="h-end" title="Drag to set end"></div>
+        <div class="playhead" id="playhead"></div>
+      </div>
+      <div class="textlane" id="textlane"></div>
+    </div>
+    <div class="shortcuts">Space play · I / O set start/end · ←/→ nudge · Ctrl+Z undo</div>
+  </section>
+
+  <aside class="panel right">
+    <h3>Your clip</h3>
+    <div class="summary">
+      <div><span class="muted">Length</span><b id="sum-len">—</b></div>
+      <div><span class="muted">Format</span><b id="sum-fmt">—</b></div>
+    </div>
+    <div class="badges" id="limits"></div>
+
+    <h3>Quality</h3>
+    <div class="seg vertical" id="preset-seg">
+      <button data-v="balanced" class="active">Balanced<small>Fast, great for social</small></button>
+      <button data-v="high">High<small>Best quality, bigger file</small></button>
+      <button data-v="small">Small<small>Smaller file, quick share</small></button>
+    </div>
+
+    <h3>Credit (optional)</h3>
+    <input type="text" id="credit" maxlength="120" placeholder="Video: Channel name · CC BY">
+    <p class="fine">Shown small at the bottom of the video. Use it to credit the original creator.</p>
+
+    <button class="btn primary big full" id="btn-export">Export video</button>
+  </aside>
+</main>
+
+<!-- ============================== EXPORT ============================== -->
+<main id="view-export" class="view" hidden>
+  <div class="import-card export-card">
+    <h1 id="export-title">Rendering your video…</h1>
+    <div class="progress" id="export-progress"><div class="bar"></div><span class="progress-text">0%</span></div>
+    <div id="export-result" hidden>
+      <video id="result-vid" controls playsinline></video>
+      <div class="row center">
+        <a class="btn primary big" id="btn-download" href="#" download>⬇ Download video</a>
+        <button class="btn ghost big" id="btn-back">Back to editing</button>
+      </div>
+    </div>
+    <p class="error" id="export-error" hidden></p>
+    <button class="btn ghost" id="btn-back2" hidden>Back to editing</button>
+  </div>
+</main>
+
+<div id="toasts" class="toasts"></div>
+<script src="app.js"></script>
+</body>
+</html>
